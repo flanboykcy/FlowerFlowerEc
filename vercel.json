@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/ramo/:codigo",
+      "destination": "/api/ramo/:codigo"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
