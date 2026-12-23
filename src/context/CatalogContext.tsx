@@ -9,6 +9,7 @@ import {
 } from 'react';
 import {
   FALLBACK_CATEGORIAS,
+  FALLBACK_EXTRAS,
   FALLBACK_PRODUCTOS,
   FALLBACK_SITIO_CONFIG,
 } from '../data/fallbackSeed';
@@ -18,21 +19,26 @@ import {
   STORAGE_BUCKET,
   supabase,
 } from '../lib/supabase';
-import type { Categoria, Producto, SitioConfig } from '../types/catalog';
+import type { Categoria, Extra, Producto, SitioConfig } from '../types/catalog';
 
 export type ProductoInput = Omit<Producto, 'id' | 'created_at' | 'updated_at'>;
 export type CategoriaInput = Omit<Categoria, 'id' | 'created_at'>;
+export type ExtraInput = Omit<Extra, 'id' | 'created_at'>;
 export type SitioConfigUpdate = Partial<Omit<SitioConfig, 'id' | 'updated_at'>>;
 
 interface CatalogContextValue {
   categorias: Categoria[];
   productos: Producto[];
+  extras: Extra[];
   config: SitioConfig;
   loading: boolean;
   error: string | null;
   isDemoMode: boolean;
   refreshAll: () => Promise<void>;
-  uploadImageFile: (file: File, folder: 'productos' | 'categorias' | 'sitio') => Promise<string>;
+  uploadImageFile: (
+    file: File,
+    folder: 'productos' | 'categorias' | 'sitio' | 'extras'
+  ) => Promise<string>;
   deleteStorageUrls: (urls: (string | null | undefined)[]) => Promise<void>;
   createProducto: (input: ProductoInput) => Promise<Producto>;
   updateProducto: (id: string, input: Partial<ProductoInput>) => Promise<Producto>;
@@ -40,6 +46,9 @@ interface CatalogContextValue {
   createCategoria: (input: CategoriaInput) => Promise<Categoria>;
   updateCategoria: (id: string, input: Partial<CategoriaInput>) => Promise<Categoria>;
   deleteCategoria: (categoria: Categoria) => Promise<void>;
+  createExtra: (input: ExtraInput) => Promise<Extra>;
+  updateExtra: (id: string, input: Partial<ExtraInput>) => Promise<Extra>;
+  deleteExtra: (extra: Extra) => Promise<void>;
   updateSitioConfig: (input: SitioConfigUpdate) => Promise<SitioConfig>;
 }
 
@@ -57,6 +66,7 @@ function fileToDataUrl(file: File): Promise<string> {
 export function CatalogProvider({ children }: { children: ReactNode }) {
   const [categorias, setCategorias] = useState<Categoria[]>(FALLBACK_CATEGORIAS);
   const [productos, setProductos] = useState<Producto[]>(FALLBACK_PRODUCTOS);
+  const [extras, setExtras] = useState<Extra[]>(FALLBACK_EXTRAS);
   const [config, setConfig] = useState<SitioConfig>(FALLBACK_SITIO_CONFIG);
   const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
   const [error, setError] = useState<string | null>(null);
@@ -72,7 +82,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     setError(null);
     try {
-      const [catRes, prodRes, cfgRes] = await Promise.all([
+      const [catRes, prodRes, cfgRes, extrasRes] = await Promise.all([
         supabase.from('categorias').select('*').order('orden', { ascending: true }),
         supabase
           .from('productos')
@@ -80,6 +90,11 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
           .order('orden', { ascending: true })
           .order('created_at', { ascending: false }),
         supabase.from('sitio_config').select('*').eq('id', 1).maybeSingle(),
+        supabase
+          .from('extras')
+          .select('*')
+          .order('orden', { ascending: true })
+          .order('created_at', { ascending: true }),
       ]);
 
       if (catRes.error) throw catRes.error;
@@ -99,6 +114,20 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       if (cfgRes.data) {
         setConfig(cfgRes.data as SitioConfig);
       }
+
+      // If extras table is already migrated in Supabase, hydrate from it;
+      // if migration hasn't been executed yet, degrade gracefully without breaking catalog.
+      if (!extrasRes.error) {
+        setExtras(
+          ((extrasRes.data as Extra[]) ?? []).map((e) => ({
+            ...e,
+            precio: Number(e.precio),
+          }))
+        );
+      } else {
+        setExtras([]);
+      }
+
       setIsDemoMode(false);
     } catch (err) {
       const msg =
@@ -117,7 +146,10 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   }, [refreshAll]);
 
   const uploadImageFile = useCallback(
-    async (file: File, folder: 'productos' | 'categorias' | 'sitio'): Promise<string> => {
+    async (
+      file: File,
+      folder: 'productos' | 'categorias' | 'sitio' | 'extras'
+    ): Promise<string> => {
       if (!supabase || isDemoMode) {
         return fileToDataUrl(file);
       }
@@ -236,7 +268,6 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
         .eq('id', producto.id);
       if (deleteError) throw deleteError;
 
-      // Remove old photos from Storage bucket after row deletion
       await deleteStorageUrls([producto.imagen_url, ...(producto.galeria_urls ?? [])]);
       setProductos((prev) => prev.filter((item) => item.id !== producto.id));
     },
@@ -324,6 +355,93 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     [deleteStorageUrls, isDemoMode]
   );
 
+  const createExtra = useCallback(
+    async (input: ExtraInput): Promise<Extra> => {
+      if (!supabase || isDemoMode) {
+        const created: Extra = {
+          ...input,
+          id: `demo-extra-${Date.now()}`,
+          created_at: new Date().toISOString(),
+        };
+        setExtras((prev) => [...prev, created].sort((a, b) => a.orden - b.orden));
+        return created;
+      }
+
+      const { data, error: insertError } = await supabase
+        .from('extras')
+        .insert(input)
+        .select('*')
+        .single();
+      if (insertError) throw insertError;
+
+      const created: Extra = {
+        ...(data as Extra),
+        precio: Number(data.precio),
+      };
+      setExtras((prev) => [...prev, created].sort((a, b) => a.orden - b.orden));
+      return created;
+    },
+    [isDemoMode]
+  );
+
+  const updateExtra = useCallback(
+    async (id: string, input: Partial<ExtraInput>): Promise<Extra> => {
+      if (!supabase || isDemoMode) {
+        let updatedItem: Extra | null = null;
+        setExtras((prev) =>
+          prev
+            .map((item) => {
+              if (item.id !== id) return item;
+              updatedItem = { ...item, ...input };
+              return updatedItem;
+            })
+            .sort((a, b) => a.orden - b.orden)
+        );
+        if (!updatedItem) throw new Error('Extra no encontrado.');
+        return updatedItem;
+      }
+
+      const { data, error: updateError } = await supabase
+        .from('extras')
+        .update(input)
+        .eq('id', id)
+        .select('*')
+        .single();
+      if (updateError) throw updateError;
+
+      const updated: Extra = {
+        ...(data as Extra),
+        precio: Number(data.precio),
+      };
+      setExtras((prev) =>
+        prev
+          .map((item) => (item.id === id ? updated : item))
+          .sort((a, b) => a.orden - b.orden)
+      );
+      return updated;
+    },
+    [isDemoMode]
+  );
+
+  const deleteExtra = useCallback(
+    async (extra: Extra) => {
+      if (!supabase || isDemoMode) {
+        setExtras((prev) => prev.filter((item) => item.id !== extra.id));
+        return;
+      }
+
+      const { error: deleteError } = await supabase
+        .from('extras')
+        .delete()
+        .eq('id', extra.id);
+      if (deleteError) throw deleteError;
+
+      await deleteStorageUrls([extra.imagen_url]);
+      setExtras((prev) => prev.filter((item) => item.id !== extra.id));
+    },
+    [deleteStorageUrls, isDemoMode]
+  );
+
   const updateSitioConfig = useCallback(
     async (input: SitioConfigUpdate): Promise<SitioConfig> => {
       if (!supabase || isDemoMode) {
@@ -356,6 +474,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     () => ({
       categorias,
       productos,
+      extras,
       config,
       loading,
       error,
@@ -369,11 +488,15 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       createCategoria,
       updateCategoria,
       deleteCategoria,
+      createExtra,
+      updateExtra,
+      deleteExtra,
       updateSitioConfig,
     }),
     [
       categorias,
       productos,
+      extras,
       config,
       loading,
       error,
@@ -387,6 +510,9 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       createCategoria,
       updateCategoria,
       deleteCategoria,
+      createExtra,
+      updateExtra,
+      deleteExtra,
       updateSitioConfig,
     ]
   );

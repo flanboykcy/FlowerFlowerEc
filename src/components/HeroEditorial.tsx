@@ -1,8 +1,6 @@
 import { ArrowDownRight, MapPin, Sparkles, Truck } from 'lucide-react';
 import type { Producto, SitioConfig } from '../types/catalog';
 import { formatProductPriceRange } from '../utils/format';
-import { buildGeneralWhatsAppUrl } from '../utils/whatsapp';
-import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface HeroEditorialProps {
   config: SitioConfig;
@@ -36,11 +34,6 @@ export function HeroEditorial({
   onExploreCatalog,
   onOpenSpotlight,
 }: HeroEditorialProps) {
-  const whatsappUrl = buildGeneralWhatsAppUrl(
-    '¡Hola Flower Flower! 🌹 Quisiera asesoría para elegir un arreglo floral.',
-    config.whatsapp_numero
-  );
-
   return (
     <section
       id="inicio"
@@ -69,26 +62,16 @@ export function HeroEditorial({
               {config.hero_subtitulo}
             </p>
 
-            {/* CTAs */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3.5 pt-1">
+            {/* Primary Protagonist CTA */}
+            <div className="flex items-center justify-center lg:justify-start pt-1">
               <button
                 type="button"
                 onClick={onExploreCatalog}
-                className="inline-flex items-center justify-center gap-2 min-h-[50px] px-7 rounded-full bg-ff-bg text-ff-burdeos text-sm sm:text-base font-semibold shadow-lg hover:bg-ff-blush transition-all"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 min-h-[52px] px-9 rounded-full bg-ff-bg text-ff-burdeos text-sm sm:text-base font-semibold shadow-lg hover:bg-ff-blush transition-all"
               >
                 <span>Explorar catálogo</span>
                 <ArrowDownRight className="w-4 h-4" />
               </button>
-
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2.5 min-h-[50px] px-7 rounded-full bg-ff-whatsapp text-white text-sm sm:text-base font-semibold shadow-lg hover:brightness-110 transition-all"
-              >
-                <WhatsAppIcon className="w-5 h-5" />
-                <span>Pedir por WhatsApp</span>
-              </a>
             </div>
 
             {/* Understated service strip */}

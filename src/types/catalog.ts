@@ -104,3 +104,30 @@ export interface OpcionTamano {
   nombre: string;
   precio: number;
 }
+
+export const CATEGORIAS_EXTRAS_SUGERIDAS: readonly string[] = [
+  'Chocolates',
+  'Globos',
+  'Peluches',
+  'Detalles Florales',
+  'Vinos',
+  'Tarjetas',
+] as const;
+
+export interface Extra {
+  id: string;
+  nombre: string;
+  categoria: string;
+  precio: number;
+  unidad: string;
+  descripcion: string | null;
+  imagen_url: string | null;
+  activo: boolean;
+  orden: number;
+  created_at?: string;
+}
+
+export interface ExtraSeleccionado {
+  extra: Extra;
+  cantidad: number;
+}

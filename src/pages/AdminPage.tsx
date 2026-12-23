@@ -6,18 +6,20 @@ import {
   ExternalLink,
   Flower2,
   FolderTree,
+  Gift,
   Loader2,
   LogOut,
   Sliders,
 } from 'lucide-react';
 import { AdminLogin } from '../components/admin/AdminLogin';
 import { CategoriesTab } from '../components/admin/CategoriesTab';
+import { ExtrasTab } from '../components/admin/ExtrasTab';
 import { ProductsTab } from '../components/admin/ProductsTab';
 import { SiteConfigTab } from '../components/admin/SiteConfigTab';
 import { BrandLogo } from '../components/BrandLogo';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
-type AdminTab = 'ramos' | 'categorias' | 'config';
+type AdminTab = 'ramos' | 'extras' | 'categorias' | 'config';
 
 export function AdminPage() {
   const [session, setSession] = useState<Session | null>(null);
@@ -143,6 +145,19 @@ export function AdminPage() {
 
             <button
               type="button"
+              onClick={() => setActiveTab('extras')}
+              className={`shrink-0 inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl text-xs sm:text-sm font-semibold transition-colors ${
+                activeTab === 'extras'
+                  ? 'bg-ff-vino text-ff-bg shadow-sm'
+                  : 'text-ff-muted hover:bg-ff-blush hover:text-ff-vino'
+              }`}
+            >
+              <Gift className="w-4 h-4" />
+              <span>Extras</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setActiveTab('categorias')}
               className={`shrink-0 inline-flex items-center gap-2 min-h-[44px] px-4 rounded-xl text-xs sm:text-sm font-semibold transition-colors ${
                 activeTab === 'categorias'
@@ -173,6 +188,7 @@ export function AdminPage() {
       {/* Main Content */}
       <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         {activeTab === 'ramos' && <ProductsTab />}
+        {activeTab === 'extras' && <ExtrasTab />}
         {activeTab === 'categorias' && <CategoriesTab />}
         {activeTab === 'config' && <SiteConfigTab />}
       </main>

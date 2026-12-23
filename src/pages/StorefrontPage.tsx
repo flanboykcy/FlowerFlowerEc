@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CatalogSection, type SortOption } from '../components/CatalogSection';
 import { EditorialGallerySection } from '../components/EditorialGallerySection';
+import { ExtrasSection } from '../components/ExtrasSection';
 import { Footer } from '../components/Footer';
 import { Header } from '../components/Header';
 import { HeroEditorial } from '../components/HeroEditorial';
@@ -13,7 +14,7 @@ import type { Producto } from '../types/catalog';
 import { normalizeSkuCode } from '../utils/sku';
 
 export function StorefrontPage() {
-  const { categorias, productos, config } = useCatalog();
+  const { categorias, productos, extras, config } = useCatalog();
 
   const [activeCategoryId, setActiveCategoryId] = useState<
     string | 'all' | 'ofertas'
@@ -25,7 +26,7 @@ export function StorefrontPage() {
   const [selectedProduct, setSelectedProduct] = useState<Producto | null>(null);
   const handledDeepLinkRef = useRef<string | null>(null);
 
-  // Support direct hash navigation (e.g. /#catalogo, /#ofertas, /#ubicacion)
+  // Support direct hash navigation (e.g. /#catalogo, /#extras, /#ofertas, /#ubicacion)
   useEffect(() => {
     if (typeof window === 'undefined' || !window.location.hash) return;
     const id = window.location.hash.slice(1);
@@ -115,7 +116,6 @@ export function StorefrontPage() {
       <Header
         categorias={categorias}
         productos={productos}
-        config={config}
         activeCategoryId={activeCategoryId}
         onSelectCategory={(id) => {
           setActiveCategoryId(id);
@@ -153,6 +153,8 @@ export function StorefrontPage() {
           onSelectProduct={setSelectedProduct}
         />
 
+        <ExtrasSection extras={extras} />
+
         <EditorialGallerySection
           productos={productos}
           categorias={categorias}
@@ -183,6 +185,7 @@ export function StorefrontPage() {
       <ProductDetailModal
         producto={selectedProduct}
         categoria={selectedProductCategory}
+        extras={extras}
         whatsappNumber={config.whatsapp_numero}
         onClose={handleCloseModal}
       />

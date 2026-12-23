@@ -1,4 +1,4 @@
-import type { Categoria, Producto, SitioConfig } from '../types/catalog';
+import type { Categoria, Extra, Producto, SitioConfig } from '../types/catalog';
 
 export const FALLBACK_SITIO_CONFIG: SitioConfig = {
   id: 1,
@@ -392,5 +392,92 @@ export const FALLBACK_PRODUCTOS: Producto[] = [
     instagram_url: 'https://www.instagram.com/flowerflower.ec/',
     orden: 12,
     created_at: '2026-12-21T10:00:00Z',
+  },
+];
+
+export const FALLBACK_EXTRAS: Extra[] = [
+  {
+    id: 'extra-ferrero-ramo',
+    nombre: 'Ferrero en el ramo',
+    categoria: 'Chocolates',
+    precio: 1.5,
+    unidad: 'c/u',
+    descripcion:
+      'Bombón Ferrero Rocher integrado delicadamente entre las flores del ramo.',
+    imagen_url: null,
+    activo: true,
+    orden: 1,
+  },
+  {
+    id: 'extra-ferrero-capsula',
+    nombre: 'Ferrero en cápsula',
+    categoria: 'Chocolates',
+    precio: 1.75,
+    unidad: 'c/u',
+    descripcion:
+      'Bombón Ferrero Rocher en cápsula acrílica individual lista para lucir en el arreglo.',
+    imagen_url: null,
+    activo: true,
+    orden: 2,
+  },
+  {
+    id: 'extra-globo-burbuja',
+    nombre: 'Globo burbuja personalizado',
+    categoria: 'Globos',
+    precio: 5,
+    unidad: 'c/u',
+    descripcion:
+      'Globo burbuja transparente con frase o nombre personalizado en vinil.',
+    imagen_url: null,
+    activo: true,
+    orden: 3,
+  },
+  {
+    id: 'extra-letra-gypso',
+    nombre: 'Letra floral de Gypsophila',
+    categoria: 'Detalles Florales',
+    precio: 3,
+    unidad: 'por letra',
+    descripcion:
+      'Inicial o letra formada delicadamente con gypsophila fresca en el arreglo.',
+    imagen_url: null,
+    activo: true,
+    orden: 4,
+  },
+  {
+    id: 'extra-peluche-22',
+    nombre: 'Peluche 22 cm',
+    categoria: 'Peluches',
+    precio: 6.5,
+    unidad: 'c/u',
+    descripcion:
+      'Tierno peluche de 22 cm ideal para complementar bouquets y box flowers.',
+    imagen_url: null,
+    activo: true,
+    orden: 5,
+  },
+  {
+    id: 'extra-peluche-35',
+    nombre: 'Peluche 35 cm',
+    categoria: 'Peluches',
+    precio: 20,
+    unidad: 'c/u',
+    descripcion:
+      'Peluche suave de tamaño mediano (35 cm) para un detalle inolvidable.',
+    imagen_url: null,
+    activo: true,
+    orden: 6,
+  },
+  {
+    id: 'extra-peluche-1m',
+    nombre: 'Peluche 1 metro',
+    categoria: 'Peluches',
+    precio: 45,
+    unidad: 'c/u',
+    descripcion:
+      'Peluche gigante de 1 metro de alto para sorprender a lo grande.',
+    imagen_url: null,
+    activo: true,
+    orden: 7,
   },
 ];

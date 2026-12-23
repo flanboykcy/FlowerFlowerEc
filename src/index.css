@@ -88,6 +88,29 @@
   background: var(--ff-vino);
 }
 
+/* Fine vertical scrollbar for single-scroll modal panel on desktop */
+.ff-scrollbar-y {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(122, 15, 24, 0.28) transparent;
+}
+
+.ff-scrollbar-y::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ff-scrollbar-y::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ff-scrollbar-y::-webkit-scrollbar-thumb {
+  background: rgba(122, 15, 24, 0.25);
+  border-radius: 9999px;
+}
+
+.ff-scrollbar-y::-webkit-scrollbar-thumb:hover {
+  background: rgba(122, 15, 24, 0.5);
+}
+
 /* Subtle editorial paper grain overlay for burgundy blocks */
 .editorial-wine-bg {
   background-color: var(--ff-vino);

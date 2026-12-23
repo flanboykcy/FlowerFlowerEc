@@ -1,4 +1,9 @@
-import type { Categoria, OpcionTamano, Producto } from '../types/catalog';
+import type {
+  Categoria,
+  ExtraSeleccionado,
+  OpcionTamano,
+  Producto,
+} from '../types/catalog';
 import {
   formatPrice,
   formatProductPriceRange,
@@ -83,18 +88,29 @@ export function resolveProductPreviewLink(
 
 /**
  * Builds the exact WhatsApp prefilled message and wa.me URL for ordering a catalog bouquet.
- * Highlights the unique SKU code and appends the bouquet image/OG preview link.
+ * Highlights the unique SKU code, includes optional selected extras + estimated total,
+ * and appends the bouquet image/OG preview link.
  */
 export function buildProductWhatsAppUrl(params: {
   producto: Producto;
   categoria?: Categoria | null;
   tamano?: OpcionTamano | null;
+  extras?: ExtraSeleccionado[];
   whatsappNumber?: string | null;
   originOverride?: string;
 }): string {
-  const { producto, categoria, tamano, whatsappNumber, originOverride } = params;
+  const {
+    producto,
+    categoria,
+    tamano,
+    extras,
+    whatsappNumber,
+    originOverride,
+  } = params;
   const phone = sanitizeWhatsAppNumber(whatsappNumber);
   const categoryName = categoria?.nombre ?? 'Catálogo Flower Flower';
+
+  const basePrice = tamano ? Number(tamano.precio) : Number(producto.precio);
 
   let priceLine: string;
   if (tamano) {
@@ -105,6 +121,7 @@ export function buildProductWhatsAppUrl(params: {
     priceLine = formatPrice(producto.precio);
   }
 
+  const activeExtras = (extras ?? []).filter((item) => item.cantidad > 0);
   const previewLink = resolveProductPreviewLink(producto, originOverride);
 
   const lines = [
@@ -114,6 +131,19 @@ export function buildProductWhatsAppUrl(params: {
     `• Categoría: ${categoryName}`,
     `• Precio / Tamaño: ${priceLine}`,
   ];
+
+  if (activeExtras.length > 0) {
+    lines.push('• Extras añadidos:');
+    let extrasTotal = 0;
+    for (const { extra, cantidad } of activeExtras) {
+      const subtotal = Number(extra.precio) * cantidad;
+      extrasTotal += subtotal;
+      lines.push(
+        `  - ${cantidad} × ${extra.nombre} (${formatPrice(extra.precio)} ${extra.unidad} = ${formatPrice(subtotal)})`
+      );
+    }
+    lines.push(`• Total estimado: ${formatPrice(basePrice + extrasTotal)}`);
+  }
 
   if (previewLink) {
     lines.push(`• Ver imagen del ramo: ${previewLink}`);
@@ -125,7 +155,7 @@ export function buildProductWhatsAppUrl(params: {
 }
 
 /**
- * Builds a general WhatsApp inquiry link (Hero, Header, Footer, Location, Custom Deco).
+ * Builds a general WhatsApp inquiry link (Location, Footer, Custom Deco).
  */
 export function buildGeneralWhatsAppUrl(
   message = '¡Hola Flower Flower! 🌹 Quisiera consultar sobre sus arreglos florales y disponibilidad.',
