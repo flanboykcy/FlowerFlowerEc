@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CatalogSection, type SortOption } from '../components/CatalogSection';
-import { CategoryShowcase } from '../components/CategoryShowcase';
 import { EditorialGallerySection } from '../components/EditorialGallerySection';
 import { Footer } from '../components/Footer';
 import { Header } from '../components/Header';
@@ -127,22 +126,12 @@ export function StorefrontPage() {
         onSelectFeaturedProduct={setSelectedProduct}
       />
 
-      <main className="flex-1">
+      <main className="flex-1 overflow-x-clip">
         <HeroEditorial
           config={config}
           spotlightProduct={spotlightProduct}
           onExploreCatalog={handleExploreCatalog}
           onOpenSpotlight={setSelectedProduct}
-        />
-
-        <CategoryShowcase
-          categorias={categorias}
-          productos={productos}
-          activeCategoryId={activeCategoryId}
-          onSelectCategory={(catId) => {
-            setActiveCategoryId(catId);
-            setActiveFlowerType('Todas');
-          }}
         />
 
         <CatalogSection

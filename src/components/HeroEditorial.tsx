@@ -44,7 +44,7 @@ export function HeroEditorial({
   return (
     <section
       id="inicio"
-      className="relative overflow-hidden editorial-burdeos-bg text-ff-bg"
+      className="relative overflow-x-clip editorial-burdeos-bg text-ff-bg"
     >
       {/* Subtle decorative editorial borders */}
       <div

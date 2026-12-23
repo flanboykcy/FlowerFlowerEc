@@ -115,7 +115,7 @@ export function ProductDetailModal({
       />
 
       {/* Modal Surface */}
-      <div className="relative z-10 w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-ff-surface border border-ff-border shadow-2xl">
+      <div className="relative z-10 w-full max-w-4xl max-h-[92vh] overflow-y-auto overscroll-contain rounded-t-3xl sm:rounded-3xl bg-ff-surface border border-ff-border shadow-2xl">
         {/* Close Button */}
         <button
           type="button"
@@ -148,7 +148,7 @@ export function ProductDetailModal({
             </div>
 
             {photos.length > 1 && (
-              <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1">
+              <div className="flex items-center gap-2.5 overflow-x-auto ff-touch-scroll-x touch-pan-x touch-pan-y no-scrollbar pb-1">
                 {photos.map((photoUrl, idx) => (
                   <button
                     key={`${photoUrl}-${idx}`}

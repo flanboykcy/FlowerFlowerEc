@@ -145,22 +145,34 @@ export function Header({
     onSelectCategory(id);
     setMegaOpen(false);
     setMobileOpen(false);
-    const el = document.getElementById('catalogo');
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.body.style.overflow = '';
+    window.requestAnimationFrame(() => {
+      document
+        .getElementById('catalogo')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   };
 
   const chooseBudgetAndScroll = (min: string, max: string) => {
     onSelectBudgetPreset(min, max);
     setMobileOpen(false);
-    const el = document.getElementById('catalogo');
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.body.style.overflow = '';
+    window.requestAnimationFrame(() => {
+      document
+        .getElementById('catalogo')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   };
 
   const scrollToSection = (sectionId: string) => {
     setMegaOpen(false);
     setMobileOpen(false);
-    const el = document.getElementById(sectionId);
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.body.style.overflow = '';
+    window.requestAnimationFrame(() => {
+      document
+        .getElementById(sectionId)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   };
 
   const whatsappUrl = buildGeneralWhatsAppUrl(
@@ -169,7 +181,8 @@ export function Header({
   );
 
   return (
-    <header className="sticky top-0 z-40 bg-ff-bg/95 backdrop-blur-md border-b border-ff-border">
+    <>
+      <header className="sticky top-0 z-50 bg-[#FFF8F3]/95 backdrop-blur-md border-b border-[#EEDFD6] shadow-ff-soft">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 sm:h-20 items-center justify-between gap-3">
           {/* Left: Logo + Mobile Menu Trigger */}
@@ -422,17 +435,18 @@ export function Header({
           </div>
         </div>
       </div>
+      </header>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Drawer rendered outside backdrop-blur header so fixed inset-0 spans full viewport */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="fixed inset-0 z-[60] lg:hidden flex">
           <div
             className="fixed inset-0 bg-ff-burdeos/60 backdrop-blur-sm"
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
 
-          <div className="relative z-10 flex w-[88vw] max-w-sm flex-col bg-ff-bg h-full shadow-2xl overflow-y-auto">
+          <div className="relative z-10 flex w-[88vw] max-w-sm flex-col bg-ff-bg h-full shadow-2xl overflow-y-auto overscroll-contain">
             {/* Drawer Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-ff-border bg-ff-surface">
               <BrandLogo variant="dark" size="sm" />
@@ -575,6 +589,6 @@ export function Header({
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 }

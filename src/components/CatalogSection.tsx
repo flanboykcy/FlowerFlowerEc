@@ -352,7 +352,7 @@ export function CatalogSection({
 
               <div
                 ref={categoryTrackRef}
-                className="flex flex-nowrap lg:flex-wrap items-center gap-2 overflow-x-auto lg:overflow-visible ff-scrollbar pb-2.5 lg:pb-0 flex-1 min-w-0"
+                className="flex flex-nowrap lg:flex-wrap items-center gap-2 overflow-x-auto lg:overflow-visible ff-scrollbar ff-touch-scroll-x touch-pan-x touch-pan-y pb-2.5 lg:pb-0 flex-1 min-w-0"
               >
                 <button
                   type="button"
@@ -424,7 +424,7 @@ export function CatalogSection({
           </div>
 
           {/* Row 3: Flower Type Quick Filter */}
-          <div className="pt-3 border-t border-ff-border/70 flex items-center gap-2 overflow-x-auto lg:flex-wrap lg:overflow-visible ff-scrollbar pb-2 lg:pb-0">
+          <div className="pt-3 border-t border-ff-border/70 flex items-center gap-2 overflow-x-auto lg:flex-wrap lg:overflow-visible ff-scrollbar ff-touch-scroll-x touch-pan-x touch-pan-y pb-2 lg:pb-0">
             <span className="select-none inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-ff-muted shrink-0 mr-1">
               <SlidersHorizontal className="w-3.5 h-3.5 text-ff-vino" />
               Flor:

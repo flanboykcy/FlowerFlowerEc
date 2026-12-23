@@ -48,7 +48,7 @@ export function EditorialGallerySection({
   return (
     <section
       id="galeria"
-      className="editorial-wine-bg text-ff-bg py-16 sm:py-24 scroll-mt-16 overflow-hidden"
+      className="editorial-wine-bg text-ff-bg py-16 sm:py-24 scroll-mt-16 overflow-x-clip"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Top Editorial Intro */}

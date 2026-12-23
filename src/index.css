@@ -21,14 +21,14 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    overflow-x: clip;
+    -webkit-overflow-scrolling: touch;
   }
 
   body {
     background-color: var(--ff-bg);
     color: var(--ff-text);
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    overflow-x: clip;
+    -webkit-overflow-scrolling: touch;
   }
 
   h1,
@@ -48,13 +48,6 @@
   border-bottom-right-radius: 1.25rem;
 }
 
-.arch-frame-subtle {
-  border-top-left-radius: 50% 24%;
-  border-top-right-radius: 50% 24%;
-  border-bottom-left-radius: 1rem;
-  border-bottom-right-radius: 1rem;
-}
-
 /* Subtle hide scrollbar for horizontal carousels where arrows/snap suffice */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
@@ -63,6 +56,12 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* Smooth momentum touch scrolling for horizontal strips on mobile */
+.ff-touch-scroll-x {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
 }
 
 /* Visible, thin, brand-toned horizontal scrollbar for category & filter strips */
