@@ -46,7 +46,13 @@ export function Footer({
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-white/15">
           {/* Brand Column */}
           <div className="md:col-span-4 space-y-4">
-            <BrandLogo variant="light" size="md" />
+            <div className="flex justify-center">
+              <BrandLogo
+                variant="light"
+                size="lg"
+                imgClassName="h-24 md:h-28 w-auto max-w-none object-contain"
+              />
+            </div>
             <p className="text-sm text-ff-bg/75 leading-relaxed max-w-xs">
               Distribuidor Floral en La Libertad, Ecuador. Ramos frescos, box flowers y decoración editorial con pedidos directos por código vía WhatsApp.
             </p>

@@ -4,6 +4,7 @@ interface BrandLogoProps {
   variant?: 'dark' | 'light';
   size?: 'sm' | 'md' | 'lg';
   className?: string;
+  imgClassName?: string;
 }
 
 /**
@@ -14,11 +15,16 @@ export function BrandLogo({
   variant = 'dark',
   size = 'md',
   className = '',
+  imgClassName,
 }: BrandLogoProps) {
   const [imgFailed, setImgFailed] = useState(false);
 
-  const heightClass =
-    size === 'sm' ? 'h-9' : size === 'lg' ? 'h-14' : 'h-11';
+  const defaultImgClass =
+    size === 'sm'
+      ? 'h-10 w-auto object-contain shrink-0'
+      : size === 'lg'
+        ? 'h-16 md:h-20 w-auto object-contain mx-auto'
+        : 'h-11 sm:h-12 md:h-14 w-auto max-w-[200px] sm:max-w-[240px] object-contain shrink-0';
 
   const primaryTextColor = variant === 'light' ? 'text-ff-bg' : 'text-ff-vino';
   const secondaryTextColor =
@@ -32,9 +38,7 @@ export function BrandLogo({
         <img
           src="/logo-flowerflower.png"
           alt="Florería Flower Flower"
-          className={`${heightClass} w-auto object-contain ${
-            variant === 'light' ? 'brightness-0 invert' : ''
-          }`}
+          className={imgClassName ?? defaultImgClass}
           onError={() => setImgFailed(true)}
         />
       </span>

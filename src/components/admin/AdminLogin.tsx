@@ -60,7 +60,11 @@ export function AdminLogin({ onEnterDemoMode }: AdminLoginProps) {
             Volver al catálogo público
           </Link>
           <div className="flex justify-center">
-            <BrandLogo variant="light" size="lg" />
+            <BrandLogo
+              variant="light"
+              size="lg"
+              imgClassName="h-24 md:h-28 w-auto max-w-none object-contain"
+            />
           </div>
           <p className="mt-3 text-xs uppercase tracking-[0.22em] text-ff-coral font-bold">
             Panel de Administración

@@ -183,15 +183,15 @@ export function Header({
   return (
     <>
       <header className="sticky top-0 z-50 bg-[#FFF8F3]/95 backdrop-blur-md border-b border-[#EEDFD6] shadow-ff-soft">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 sm:h-20 items-center justify-between gap-3">
-          {/* Left: Logo + Mobile Menu Trigger */}
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+      <div className="max-w-7xl mx-auto px-4 lg:px-6">
+        <div className="flex h-16 md:h-[72px] items-center justify-between gap-4 lg:gap-6">
+          {/* Left: Mobile Menu Trigger + Logo */}
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Abrir menú de navegación"
-              className="lg:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] -ml-2 rounded-xl text-ff-vino hover:bg-ff-blush/80 transition-colors"
+              className="lg:hidden inline-flex items-center justify-center min-h-[44px] min-w-[44px] -ml-1.5 rounded-xl text-ff-vino hover:bg-ff-blush/80 transition-colors shrink-0"
             >
               <Menu className="w-6 h-6" />
             </button>
@@ -201,18 +201,20 @@ export function Header({
                 e.preventDefault();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="shrink-0 focus:outline-none"
+              className="p-0 flex items-center h-11 sm:h-12 md:h-14 overflow-hidden shrink-0 focus:outline-none"
               aria-label="Florería Flower Flower — Inicio"
             >
-              <BrandLogo variant="dark" size="sm" className="sm:hidden" />
-              <BrandLogo variant="dark" size="md" className="hidden sm:inline-flex" />
+              <BrandLogo
+                variant="dark"
+                imgClassName="h-[74px] sm:h-[84px] lg:h-[96px] xl:h-[108px] w-auto max-w-none object-contain"
+              />
             </a>
           </div>
 
           {/* Center: Desktop Mega-Menu + Quick Direct Links */}
           <nav
             aria-label="Navegación principal"
-            className="hidden lg:flex items-center gap-1 xl:gap-2"
+            className="hidden lg:flex items-center gap-3 lg:gap-5 whitespace-nowrap"
           >
             <div
               ref={megaRef}
@@ -375,9 +377,9 @@ export function Header({
                 key={label}
                 type="button"
                 onClick={() => cat && chooseCategoryAndScroll(cat.id)}
-                className={`select-none inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${
+                className={`select-none inline-flex items-center gap-1.5 min-h-[44px] px-2 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${
                   cat && activeCategoryId === cat.id
-                    ? 'text-ff-vino bg-ff-blush/70 font-semibold'
+                    ? 'text-ff-vino bg-ff-blush/70 font-semibold px-3'
                     : 'text-ff-text hover:text-ff-vino hover:bg-ff-blush/50'
                 }`}
               >
@@ -393,9 +395,9 @@ export function Header({
             <button
               type="button"
               onClick={() => chooseCategoryAndScroll('ofertas')}
-              className={`select-none inline-flex items-center min-h-[44px] px-3 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${
+              className={`select-none inline-flex items-center min-h-[44px] px-2 rounded-full text-sm font-medium transition-colors whitespace-nowrap ${
                 activeCategoryId === 'ofertas'
-                  ? 'text-ff-cereza bg-ff-blush font-semibold'
+                  ? 'text-ff-cereza bg-ff-blush font-semibold px-3'
                   : 'text-ff-cereza hover:bg-ff-blush/60'
               }`}
             >
@@ -405,7 +407,7 @@ export function Header({
             <button
               type="button"
               onClick={() => scrollToSection('ubicacion')}
-              className="select-none inline-flex items-center min-h-[44px] px-3 rounded-full text-sm font-medium text-ff-text hover:text-ff-vino hover:bg-ff-blush/50 transition-colors whitespace-nowrap"
+              className="select-none inline-flex items-center min-h-[44px] px-2 rounded-full text-sm font-medium text-ff-text hover:text-ff-vino hover:bg-ff-blush/50 transition-colors whitespace-nowrap"
             >
               Ubicación
             </button>
@@ -449,7 +451,12 @@ export function Header({
           <div className="relative z-10 flex w-[88vw] max-w-sm flex-col bg-ff-bg h-full shadow-2xl overflow-y-auto overscroll-contain">
             {/* Drawer Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-ff-border bg-ff-surface">
-              <BrandLogo variant="dark" size="sm" />
+              <div className="flex items-center h-11 overflow-hidden shrink-0">
+                <BrandLogo
+                  variant="dark"
+                  imgClassName="h-[74px] w-auto max-w-none object-contain"
+                />
+              </div>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
