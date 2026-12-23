@@ -1,0 +1,105 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ff-vino: #7A0F18;        /* Primario: bloques editoriales, CTAs, acentos fuertes */
+  --ff-burdeos: #4A0910;     /* Profundo: hero/galería oscura, footer y hover */
+  --ff-cereza: #C21F2D;      /* Acento: badges TOP / Promo / Nuevo */
+  --ff-coral: #EC6B5E;       /* Acento cálido: detalles gráficos y líneas finas */
+
+  --ff-bg: #FFF8F3;          /* Fondo principal crema marfil cálido */
+  --ff-surface: #FFFFFF;     /* Tarjetas de catálogo, mega-menú y modales */
+  --ff-blush: #FBEAE8;       /* Pastillas, bloques alternos y etiquetas suaves */
+  --ff-border: #EFE0DA;      /* Divisores sutiles */
+
+  --ff-text: #2B1416;        /* Texto principal vino carbón */
+  --ff-text-muted: #6E4F52;  /* Texto secundario */
+  --ff-whatsapp: #1E8E4E;    /* Sobrio, exclusivo para CTAs de WhatsApp */
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: var(--ff-bg);
+    color: var(--ff-text);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-editorial {
+    font-family: 'Fraunces', Georgia, serif;
+    font-optical-sizing: auto;
+  }
+}
+
+/* Arch frames & editorial styling */
+.arch-frame {
+  border-top-left-radius: 999px;
+  border-top-right-radius: 999px;
+  border-bottom-left-radius: 1.25rem;
+  border-bottom-right-radius: 1.25rem;
+}
+
+.arch-frame-subtle {
+  border-top-left-radius: 50% 24%;
+  border-top-right-radius: 50% 24%;
+  border-bottom-left-radius: 1rem;
+  border-bottom-right-radius: 1rem;
+}
+
+/* Subtle hide scrollbar for horizontal carousels where arrows/snap suffice */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Visible, thin, brand-toned horizontal scrollbar for category & filter strips */
+.ff-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ff-coral) var(--ff-border);
+}
+
+.ff-scrollbar::-webkit-scrollbar {
+  height: 5px;
+}
+
+.ff-scrollbar::-webkit-scrollbar-track {
+  background: var(--ff-border);
+  border-radius: 9999px;
+}
+
+.ff-scrollbar::-webkit-scrollbar-thumb {
+  background: var(--ff-coral);
+  border-radius: 9999px;
+}
+
+.ff-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: var(--ff-vino);
+}
+
+/* Subtle editorial paper grain overlay for burgundy blocks */
+.editorial-wine-bg {
+  background-color: var(--ff-vino);
+  background-image:
+    radial-gradient(circle at 18% 20%, rgba(236, 107, 94, 0.14), transparent 46%),
+    radial-gradient(circle at 85% 80%, rgba(74, 9, 16, 0.55), transparent 52%);
+}
+
+.editorial-burdeos-bg {
+  background-color: var(--ff-burdeos);
+  background-image:
+    radial-gradient(circle at 80% 18%, rgba(194, 31, 45, 0.24), transparent 48%),
+    radial-gradient(circle at 12% 85%, rgba(122, 15, 24, 0.5), transparent 54%);
+}
