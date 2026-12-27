@@ -1,4 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from 'react';
 import {
   Check,
   Clock,
@@ -22,6 +27,7 @@ import { formatPrice, getProductSizeOptions } from '../utils/format';
 import { buildProductWhatsAppUrl } from '../utils/whatsapp';
 import { useStoreHours } from '../hooks/useStoreHours';
 import { getExtraCategoryIcon } from './ExtrasSection';
+import { ImageLightbox, type LightboxImage } from './ImageLightbox';
 import { WhatsAppIcon } from './WhatsAppIcon';
 
 interface ProductDetailModalProps {
@@ -68,15 +74,39 @@ export function ProductDetailModal({
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [selectedSize, setSelectedSize] = useState<OpcionTamano | null>(null);
   const [extraCounts, setExtraCounts] = useState<Record<string, number>>({});
+  const [bouquetLightboxOpen, setBouquetLightboxOpen] = useState(false);
   const [zoomedExtra, setZoomedExtra] = useState<Extra | null>(null);
+
+  // Desktop hover magnifier state (strictly enabled only on fine-pointer desktop devices)
+  const [canHoverZoom, setCanHoverZoom] = useState(false);
+  const [isHoverZooming, setIsHoverZooming] = useState(false);
+  const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia(
+      '(hover: hover) and (pointer: fine) and (min-width: 768px)'
+    );
+    const sync = () => {
+      setCanHoverZoom(mq.matches);
+      if (!mq.matches) setIsHoverZooming(false);
+    };
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   useEffect(() => {
     setActivePhotoIdx(0);
     setCopied(false);
     setSelectedSize(sizeOptions[0] ?? null);
     setExtraCounts({});
+    setBouquetLightboxOpen(false);
     setZoomedExtra(null);
+    setIsHoverZooming(false);
   }, [producto?.id, sizeOptions]);
+
+  const anyLightboxOpen = bouquetLightboxOpen || Boolean(zoomedExtra);
 
   useEffect(() => {
     if (!producto) return;
@@ -84,12 +114,8 @@ export function ProductDetailModal({
     document.body.style.overflow = 'hidden';
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (zoomedExtra) {
-          setZoomedExtra(null);
-        } else {
-          onClose();
-        }
+      if (e.key === 'Escape' && !anyLightboxOpen) {
+        onClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -98,7 +124,7 @@ export function ProductDetailModal({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [producto, zoomedExtra, onClose]);
+  }, [producto, anyLightboxOpen, onClose]);
 
   const selectedExtras: ExtraSeleccionado[] = useMemo(
     () =>
@@ -115,6 +141,17 @@ export function ProductDetailModal({
         0
       ),
     [selectedExtras]
+  );
+
+  const bouquetLightboxImages: LightboxImage[] = useMemo(
+    () =>
+      photos.map((url, idx) => ({
+        url,
+        alt: producto
+          ? `${producto.titulo} (${producto.codigo}) — foto ${idx + 1}`
+          : `Foto ${idx + 1}`,
+      })),
+    [photos, producto]
   );
 
   if (!producto) return null;
@@ -135,6 +172,31 @@ export function ProductDetailModal({
       }
       return { ...prev, [extraId]: next };
     });
+  };
+
+  const handlePhotoMouseMove = (e: ReactMouseEvent<HTMLDivElement>) => {
+    if (!canHoverZoom) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = Math.max(
+      0,
+      Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)
+    );
+    const y = Math.max(
+      0,
+      Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)
+    );
+    setZoomOrigin({ x, y });
+    if (!isHoverZooming) setIsHoverZooming(true);
+  };
+
+  const handlePhotoMouseLeave = () => {
+    if (isHoverZooming) setIsHoverZooming(false);
+  };
+
+  const openBouquetLightbox = () => {
+    setIsHoverZooming(false);
+    setBouquetLightboxOpen(true);
   };
 
   const whatsappUrl = buildProductWhatsAppUrl({
@@ -189,24 +251,71 @@ export function ProductDetailModal({
         </button>
 
         <div className="grid grid-cols-1 md:grid-cols-12 md:h-full">
-          {/* Left Column (Fixed on Desktop, Vertically Centered, No Scroll) */}
+          {/* Left Column (Fixed on Desktop, Vertically Centered, Interactive Hover Zoom + Click Lightbox) */}
           <div className="md:col-span-5 bg-ff-bg/75 p-4 sm:p-6 flex flex-col justify-center gap-3 md:h-full md:border-r md:border-ff-border">
-            <div className="relative aspect-[4/5] w-full max-w-[380px] md:max-w-none mx-auto md:max-h-[580px] overflow-hidden rounded-2xl bg-ff-blush border border-ff-border shadow-ff-soft">
+            <div
+              role="button"
+              tabIndex={0}
+              aria-label={`Ampliar fotografía de ${producto.titulo}`}
+              onClick={openBouquetLightbox}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  openBouquetLightbox();
+                }
+              }}
+              onMouseEnter={() => {
+                if (canHoverZoom) setIsHoverZooming(true);
+              }}
+              onMouseMove={handlePhotoMouseMove}
+              onMouseLeave={handlePhotoMouseLeave}
+              className="group relative aspect-[4/5] w-full max-w-[380px] md:max-w-none mx-auto md:max-h-[580px] overflow-hidden rounded-2xl bg-ff-blush border border-ff-border shadow-ff-soft cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-ff-vino/50"
+            >
               <img
                 src={photos[activePhotoIdx] ?? photos[0]}
                 alt={`${producto.titulo} (${producto.codigo})`}
-                className="h-full w-full object-cover"
+                style={
+                  canHoverZoom
+                    ? {
+                        transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
+                      }
+                    : undefined
+                }
+                className={`h-full w-full object-cover will-change-transform ${
+                  canHoverZoom && isHoverZooming
+                    ? 'scale-[2.2] transition-transform duration-150 ease-out'
+                    : 'scale-100 transition-transform duration-200 ease-out'
+                }`}
               />
+
               {isAgotado && (
-                <span className="absolute top-3 left-3 rounded-full bg-ff-text/90 px-3 py-1 text-xs font-bold uppercase tracking-wider text-ff-bg">
+                <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-ff-text/90 px-3 py-1 text-xs font-bold uppercase tracking-wider text-ff-bg">
                   Agotado temporalmente
                 </span>
               )}
               {!isAgotado && producto.etiqueta && (
-                <span className="absolute top-3 left-3 rounded-full bg-ff-cereza px-3 py-1 text-xs font-bold uppercase tracking-wider text-white shadow-sm">
+                <span className="pointer-events-none absolute top-3 left-3 z-10 rounded-full bg-ff-cereza px-3 py-1 text-xs font-bold uppercase tracking-wider text-white shadow-sm">
                   {producto.etiqueta}
                 </span>
               )}
+
+              {/* Discreet Bottom-Right Magnifier Pill (clear of top-left badge) */}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openBouquetLightbox();
+                }}
+                onMouseEnter={(e) => {
+                  e.stopPropagation();
+                  setIsHoverZooming(false);
+                }}
+                aria-label="Ver foto en pantalla completa"
+                className="absolute bottom-3 right-3 z-10 inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-full bg-[#FFF8F3]/90 backdrop-blur-sm text-[#7A0F18] text-xs font-semibold shadow-sm border border-[#EFE0DA] hover:bg-[#FFF8F3] transition-colors"
+              >
+                <ZoomIn className="w-3.5 h-3.5 shrink-0" />
+                <span>Ampliar</span>
+              </button>
             </div>
 
             {photos.length > 1 && (
@@ -383,14 +492,14 @@ export function ProductDetailModal({
                               : 'bg-ff-surface border-ff-border hover:border-ff-vino/30'
                           }`}
                         >
-                          {/* Photo / Icon Slot — Zoomable when imagen_url exists */}
+                          {/* Photo / Icon Slot — Opens Reusable Full-Screen Zoom Lightbox */}
                           {hasPhoto ? (
                             <button
                               type="button"
                               onClick={() => setZoomedExtra(extra)}
                               aria-label={`Ampliar foto de ${extra.nombre}`}
                               title="Ver foto en grande"
-                              className="relative w-16 h-16 md:h-28 md:w-full shrink-0 overflow-hidden rounded-xl bg-[#FAF5F0] border border-ff-border/60 focus:outline-none focus:ring-2 focus:ring-ff-vino/50"
+                              className="relative w-16 h-16 md:h-28 md:w-full shrink-0 overflow-hidden rounded-xl bg-[#FAF5F0] border border-ff-border/60 cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-ff-vino/50"
                             >
                               <img
                                 src={extra.imagen_url ?? ''}
@@ -398,7 +507,7 @@ export function ProductDetailModal({
                                 loading="lazy"
                                 className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                               />
-                              <span className="absolute bottom-1.5 right-1.5 inline-flex items-center justify-center h-6 w-6 rounded-full bg-ff-burdeos/80 text-ff-bg backdrop-blur-sm shadow-sm md:opacity-85 md:group-hover:opacity-100 transition-opacity">
+                              <span className="absolute bottom-1.5 right-1.5 inline-flex items-center justify-center h-6 w-6 rounded-full bg-[#FFF8F3]/90 text-[#7A0F18] backdrop-blur-sm shadow-sm md:opacity-90 md:group-hover:opacity-100 transition-opacity">
                                 <ZoomIn className="w-3.5 h-3.5" />
                               </span>
                             </button>
@@ -521,61 +630,28 @@ export function ProductDetailModal({
         </div>
       </div>
 
-      {/* Quick Zoom Lightbox for Extra Photo (overlays cleanly without resetting selected extras) */}
+      {/* Reusable Full-Screen Lightbox for Bouquet Gallery Photos */}
+      {bouquetLightboxOpen && (
+        <ImageLightbox
+          images={bouquetLightboxImages}
+          initialIndex={activePhotoIdx}
+          title={producto.titulo}
+          subtitle={`${producto.codigo} · ${categoria?.nombre ?? producto.tipo_flor}`}
+          onIndexChange={setActivePhotoIdx}
+          onClose={() => setBouquetLightboxOpen(false)}
+        />
+      )}
+
+      {/* Reusable Full-Screen Lightbox for Extra Photo (keeps modal & selected extras intact) */}
       {zoomedExtra && zoomedExtra.imagen_url && (
-        <div
-          className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-6"
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Vista ampliada de ${zoomedExtra.nombre}`}
-        >
-          <div
-            className="fixed inset-0 bg-ff-burdeos/80 backdrop-blur-sm"
-            onClick={() => setZoomedExtra(null)}
-            aria-hidden="true"
-          />
-
-          <div className="relative z-10 w-full max-w-md rounded-3xl bg-ff-surface border border-ff-border shadow-2xl overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setZoomedExtra(null)}
-              aria-label="Cerrar vista ampliada"
-              className="absolute top-3 right-3 z-20 inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-full bg-ff-surface/95 border border-ff-border text-ff-vino shadow-md hover:bg-ff-vino hover:text-ff-bg transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            <div className="bg-[#FAF5F0] p-4 sm:p-5 flex items-center justify-center">
-              <img
-                src={zoomedExtra.imagen_url}
-                alt={zoomedExtra.nombre}
-                className="max-h-[55vh] w-full object-contain rounded-2xl"
-              />
-            </div>
-
-            <div className="p-5 bg-ff-surface border-t border-ff-border space-y-2">
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-ff-muted">
-                {zoomedExtra.categoria}
-              </p>
-              <div className="flex items-baseline justify-between gap-3">
-                <h3 className="font-serif text-xl font-medium text-ff-text leading-snug">
-                  {zoomedExtra.nombre}
-                </h3>
-                <span className="text-base font-bold text-ff-vino shrink-0">
-                  {formatPrice(zoomedExtra.precio)}{' '}
-                  <span className="text-xs font-normal text-ff-muted">
-                    {zoomedExtra.unidad}
-                  </span>
-                </span>
-              </div>
-              {zoomedExtra.descripcion && (
-                <p className="text-sm text-ff-muted leading-relaxed">
-                  {zoomedExtra.descripcion}
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
+        <ImageLightbox
+          images={[{ url: zoomedExtra.imagen_url, alt: zoomedExtra.nombre }]}
+          title={zoomedExtra.nombre}
+          subtitle={zoomedExtra.categoria}
+          priceLabel={`${formatPrice(zoomedExtra.precio)} ${zoomedExtra.unidad}`}
+          description={zoomedExtra.descripcion}
+          onClose={() => setZoomedExtra(null)}
+        />
       )}
     </div>
   );
