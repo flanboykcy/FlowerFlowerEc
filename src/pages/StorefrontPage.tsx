@@ -145,7 +145,10 @@ export function StorefrontPage() {
             setMaxBudget(max);
           }}
           activeCategoryId={activeCategoryId}
-          onCategoryChange={setActiveCategoryId}
+          onCategoryChange={(id) => {
+            setActiveCategoryId(id);
+            setActiveFlowerType('Todas');
+          }}
           activeFlowerType={activeFlowerType}
           onFlowerTypeChange={setActiveFlowerType}
           sortBy={sortBy}

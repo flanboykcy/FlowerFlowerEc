@@ -20,6 +20,12 @@ import {
   type EstadoProducto,
   type Producto,
 } from '../../types/catalog';
+import {
+  GENEROS_DESAYUNO,
+  getProductSubLabel,
+  isDesayunosCategory,
+  normalizeDesayunoGenero,
+} from '../../utils/desayunos';
 import { formatBytes, formatProductPriceRange } from '../../utils/format';
 import {
   compressImageToWebp,
@@ -67,6 +73,7 @@ export function ProductsTab() {
 
   const [search, setSearch] = useState('');
   const [filterCat, setFilterCat] = useState<string>('all');
+  const [filterSubType, setFilterSubType] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -112,19 +119,58 @@ export function ProductsTab() {
     [categorias]
   );
 
+  const activeFilterCategory = useMemo(
+    () => (filterCat !== 'all' ? categoryMap.get(filterCat) ?? null : null),
+    [filterCat, categoryMap]
+  );
+
+  const isFilterDesayunos = isDesayunosCategory(activeFilterCategory);
+
+  const selectedFormCategory = useMemo(
+    () => (form.categoria_id ? categoryMap.get(form.categoria_id) ?? null : null),
+    [form.categoria_id, categoryMap]
+  );
+
+  const isFormDesayunos = isDesayunosCategory(selectedFormCategory);
+
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
     return productos.filter((p) => {
       if (filterCat !== 'all' && p.categoria_id !== filterCat) return false;
       if (filterStatus !== 'all' && p.estado !== filterStatus) return false;
+      if (filterSubType !== 'all') {
+        const prodCat = categoryMap.get(p.categoria_id ?? '') ?? null;
+        if (isFilterDesayunos) {
+          if (normalizeDesayunoGenero(p.tipo_flor) !== filterSubType) {
+            return false;
+          }
+        } else {
+          if (
+            isDesayunosCategory(prodCat) ||
+            p.tipo_flor.toLowerCase() !== filterSubType.toLowerCase()
+          ) {
+            return false;
+          }
+        }
+      }
       if (q) {
-        const catName = categoryMap.get(p.categoria_id ?? '')?.nombre ?? '';
-        const text = `${p.codigo} ${p.titulo} ${p.tipo_flor} ${catName}`.toLowerCase();
+        const cat = categoryMap.get(p.categoria_id ?? '') ?? null;
+        const catName = cat?.nombre ?? '';
+        const subLabel = getProductSubLabel(p.tipo_flor, cat);
+        const text = `${p.codigo} ${p.titulo} ${p.tipo_flor} ${subLabel} ${catName}`.toLowerCase();
         return text.includes(q);
       }
       return true;
     });
-  }, [productos, search, filterCat, filterStatus, categoryMap]);
+  }, [
+    productos,
+    search,
+    filterCat,
+    filterSubType,
+    filterStatus,
+    isFilterDesayunos,
+    categoryMap,
+  ]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -136,6 +182,9 @@ export function ProductsTab() {
     const autoCode = defaultCat
       ? generateNextSkuCode(defaultCat.prefijo_codigo, productos)
       : 'FLR-001';
+    const defaultSubType = isDesayunosCategory(defaultCat)
+      ? GENEROS_DESAYUNO[0]
+      : 'Rosas';
 
     setEditingProduct(null);
     setForm({
@@ -143,7 +192,7 @@ export function ProductsTab() {
       codigo: autoCode,
       titulo: '',
       descripcion: '',
-      tipo_flor: 'Rosas',
+      tipo_flor: defaultSubType,
       precio: '',
       precio_mediano: '',
       precio_grande: '',
@@ -163,13 +212,18 @@ export function ProductsTab() {
   };
 
   const openEditModal = (prod: Producto) => {
+    const prodCat = categoryMap.get(prod.categoria_id ?? '') ?? null;
+    const initialSubType = isDesayunosCategory(prodCat)
+      ? normalizeDesayunoGenero(prod.tipo_flor) ?? GENEROS_DESAYUNO[0]
+      : prod.tipo_flor || 'Rosas';
+
     setEditingProduct(prod);
     setForm({
       categoria_id: prod.categoria_id ?? '',
       codigo: prod.codigo,
       titulo: prod.titulo,
       descripcion: prod.descripcion ?? '',
-      tipo_flor: prod.tipo_flor || 'Rosas',
+      tipo_flor: initialSubType,
       precio: String(prod.precio),
       precio_mediano:
         prod.precio_mediano !== null && prod.precio_mediano !== undefined
@@ -195,16 +249,35 @@ export function ProductsTab() {
   };
 
   const handleCategorySelectChange = (newCategoryId: string) => {
+    const chosenCat = categoryMap.get(newCategoryId) ?? null;
+    const chosenIsDesayunos = isDesayunosCategory(chosenCat);
+
     setForm((prev) => {
+      let nextSubType = prev.tipo_flor;
+      if (chosenIsDesayunos) {
+        nextSubType =
+          normalizeDesayunoGenero(prev.tipo_flor) ?? GENEROS_DESAYUNO[0];
+      } else if (!(TIPOS_FLOR as readonly string[]).includes(prev.tipo_flor)) {
+        nextSubType = 'Rosas';
+      }
+
       // Automatically calculate next available SKU when creating a new product
       if (!editingProduct) {
-        const chosenCat = categoryMap.get(newCategoryId);
         const nextCode = chosenCat
           ? generateNextSkuCode(chosenCat.prefijo_codigo, productos)
           : prev.codigo;
-        return { ...prev, categoria_id: newCategoryId, codigo: nextCode };
+        return {
+          ...prev,
+          categoria_id: newCategoryId,
+          codigo: nextCode,
+          tipo_flor: nextSubType,
+        };
       }
-      return { ...prev, categoria_id: newCategoryId };
+      return {
+        ...prev,
+        categoria_id: newCategoryId,
+        tipo_flor: nextSubType,
+      };
     });
   };
 
@@ -441,7 +514,7 @@ export function ProductsTab() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-          <div className="md:col-span-6 relative">
+          <div className="md:col-span-4 relative">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ff-muted" />
             <input
               type="search"
@@ -456,7 +529,10 @@ export function ProductsTab() {
             <select
               aria-label="Filtrar por categoría"
               value={filterCat}
-              onChange={(e) => setFilterCat(e.target.value)}
+              onChange={(e) => {
+                setFilterCat(e.target.value);
+                setFilterSubType('all');
+              }}
               className="w-full min-h-[44px] px-3.5 rounded-xl border border-ff-border bg-ff-bg/60 text-sm focus:outline-none focus:border-ff-vino"
             >
               <option value="all">Todas las categorías</option>
@@ -470,12 +546,45 @@ export function ProductsTab() {
 
           <div className="md:col-span-3">
             <select
+              aria-label={
+                isFilterDesayunos
+                  ? 'Filtrar desayunos por género'
+                  : 'Filtrar por tipo de flor'
+              }
+              value={filterSubType}
+              onChange={(e) => setFilterSubType(e.target.value)}
+              className="w-full min-h-[44px] px-3.5 rounded-xl border border-ff-border bg-ff-bg/60 text-sm focus:outline-none focus:border-ff-vino"
+            >
+              {isFilterDesayunos ? (
+                <>
+                  <option value="all">Para: Todos</option>
+                  {GENEROS_DESAYUNO.map((genero) => (
+                    <option key={genero} value={genero}>
+                      {genero}
+                    </option>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <option value="all">Flor: Todas</option>
+                  {TIPOS_FLOR.map((flor) => (
+                    <option key={flor} value={flor}>
+                      {flor}
+                    </option>
+                  ))}
+                </>
+              )}
+            </select>
+          </div>
+
+          <div className="md:col-span-2">
+            <select
               aria-label="Filtrar por estado"
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
               className="w-full min-h-[44px] px-3.5 rounded-xl border border-ff-border bg-ff-bg/60 text-sm focus:outline-none focus:border-ff-vino"
             >
-              <option value="all">Todos los estados</option>
+              <option value="all">Todos</option>
               <option value="disponible">Disponible</option>
               <option value="agotado">Agotado</option>
             </select>
@@ -513,7 +622,8 @@ export function ProductsTab() {
                 <div>
                   <div className="flex flex-wrap items-center gap-1.5 mb-1">
                     <span className="text-[11px] font-semibold text-ff-muted">
-                      {cat?.nombre ?? 'Sin categoría'} · {prod.tipo_flor}
+                      {cat?.nombre ?? 'Sin categoría'} ·{' '}
+                      {getProductSubLabel(prod.tipo_flor, cat)}
                     </span>
                     {prod.es_promo && (
                       <span className="rounded-full bg-ff-cereza px-2 py-0.5 text-[10px] font-bold text-white">
@@ -696,14 +806,16 @@ export function ProductsTab() {
                 </div>
               </div>
 
-              {/* Title + Flower Type */}
+              {/* Title + Flower Type / Desayunos Gender */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="sm:col-span-2 space-y-1.5">
                   <label
                     htmlFor="prod-titulo"
                     className="text-xs font-bold uppercase tracking-[0.14em] text-ff-text"
                   >
-                    Título del ramo *
+                    {isFormDesayunos
+                      ? 'Título del desayuno *'
+                      : 'Título del ramo *'}
                   </label>
                   <input
                     id="prod-titulo"
@@ -713,7 +825,11 @@ export function ProductsTab() {
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, titulo: e.target.value }))
                     }
-                    placeholder="Ej. Ramo Primavera Carmesí"
+                    placeholder={
+                      isFormDesayunos
+                        ? 'Ej. Desayuno Sorpresa Clásico'
+                        : 'Ej. Ramo Primavera Carmesí'
+                    }
                     className="w-full min-h-[46px] px-3.5 rounded-xl border border-ff-border bg-ff-bg/60 text-sm focus:outline-none focus:border-ff-vino"
                   />
                 </div>
@@ -723,7 +839,7 @@ export function ProductsTab() {
                     htmlFor="prod-flor"
                     className="text-xs font-bold uppercase tracking-[0.14em] text-ff-text"
                   >
-                    Tipo de flor
+                    {isFormDesayunos ? 'Para / Género' : 'Tipo de flor'}
                   </label>
                   <select
                     id="prod-flor"
@@ -733,11 +849,17 @@ export function ProductsTab() {
                     }
                     className="w-full min-h-[46px] px-3.5 rounded-xl border border-ff-border bg-ff-bg/60 text-sm focus:outline-none focus:border-ff-vino"
                   >
-                    {TIPOS_FLOR.map((flor) => (
-                      <option key={flor} value={flor}>
-                        {flor}
-                      </option>
-                    ))}
+                    {isFormDesayunos
+                      ? GENEROS_DESAYUNO.map((genero) => (
+                          <option key={genero} value={genero}>
+                            {genero}
+                          </option>
+                        ))
+                      : TIPOS_FLOR.map((flor) => (
+                          <option key={flor} value={flor}>
+                            {flor}
+                          </option>
+                        ))}
                   </select>
                 </div>
               </div>
@@ -757,7 +879,11 @@ export function ProductsTab() {
                   onChange={(e) =>
                     setForm((prev) => ({ ...prev, descripcion: e.target.value }))
                   }
-                  placeholder="Describe las flores, envoltura, base o detalles especiales..."
+                  placeholder={
+                    isFormDesayunos
+                      ? 'Describe el contenido del desayuno, presentación, bebida o detalles especiales...'
+                      : 'Describe las flores, envoltura, base o detalles especiales...'
+                  }
                   className="w-full p-3.5 rounded-xl border border-ff-border bg-ff-bg/60 text-sm focus:outline-none focus:border-ff-vino"
                 />
               </div>

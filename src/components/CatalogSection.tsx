@@ -21,6 +21,11 @@ import {
   productMatchesBudget,
   type BudgetPreset,
 } from '../utils/budget';
+import {
+  GENEROS_DESAYUNO,
+  isDesayunosCategory,
+  normalizeDesayunoGenero,
+} from '../utils/desayunos';
 import { buildGeneralWhatsAppUrl } from '../utils/whatsapp';
 import { ProductCard } from './ProductCard';
 import { WhatsAppIcon } from './WhatsAppIcon';
@@ -82,6 +87,21 @@ export function CatalogSection({
     [productos]
   );
 
+  const activeCategory = useMemo(
+    () =>
+      activeCategoryId !== 'all' && activeCategoryId !== 'ofertas'
+        ? categoryMap.get(activeCategoryId) ?? null
+        : null,
+    [activeCategoryId, categoryMap]
+  );
+
+  const isDesayunosActive = isDesayunosCategory(activeCategory);
+
+  const handleSelectCategory = (nextId: string | 'all' | 'ofertas') => {
+    onCategoryChange(nextId);
+    onFlowerTypeChange('Todas');
+  };
+
   const updateCategoryScrollState = useCallback(() => {
     const el = categoryTrackRef.current;
     if (!el) return;
@@ -131,7 +151,14 @@ export function CatalogSection({
       }
 
       if (activeFlowerType !== 'Todas') {
-        if (prod.tipo_flor.toLowerCase() !== activeFlowerType.toLowerCase()) {
+        if (isDesayunosActive) {
+          const prodGenero = normalizeDesayunoGenero(prod.tipo_flor);
+          if (prodGenero !== activeFlowerType) {
+            return false;
+          }
+        } else if (
+          prod.tipo_flor.toLowerCase() !== activeFlowerType.toLowerCase()
+        ) {
           return false;
         }
       }
@@ -166,6 +193,7 @@ export function CatalogSection({
     productos,
     activeCategoryId,
     activeFlowerType,
+    isDesayunosActive,
     parsedMin,
     parsedMax,
     sortBy,
@@ -206,10 +234,22 @@ export function CatalogSection({
 
   const customOrderWhatsApp = buildGeneralWhatsAppUrl(
     budgetDescription
-      ? `¡Hola Flower Flower! 🌹 Busco un arreglo floral con un presupuesto ${budgetDescription}. ¿Qué opciones me recomiendan?`
-      : '¡Hola Flower Flower! 🌹 Quisiera consultar por un arreglo personalizado.',
+      ? isDesayunosActive
+        ? `¡Hola Flower Flower! 🌹 Busco un desayuno personalizado con un presupuesto ${budgetDescription}. ¿Qué opciones me recomiendan?`
+        : `¡Hola Flower Flower! 🌹 Busco un arreglo floral con un presupuesto ${budgetDescription}. ¿Qué opciones me recomiendan?`
+      : isDesayunosActive
+        ? '¡Hola Flower Flower! 🌹 Quisiera consultar por un desayuno personalizado.'
+        : '¡Hola Flower Flower! 🌹 Quisiera consultar por un arreglo personalizado.',
     whatsappNumber
   );
+
+  const countLabel = isDesayunosActive
+    ? filteredProducts.length === 1
+      ? 'desayuno'
+      : 'desayunos'
+    : filteredProducts.length === 1
+      ? 'arreglo floral'
+      : 'arreglos florales';
 
   return (
     <section id="catalogo" className="bg-ff-bg py-14 sm:py-20 scroll-mt-20">
@@ -229,7 +269,7 @@ export function CatalogSection({
             <span className="font-bold text-ff-vino">
               {filteredProducts.length}
             </span>{' '}
-            {filteredProducts.length === 1 ? 'arreglo floral' : 'arreglos florales'}
+            {countLabel}
           </p>
         </div>
 
@@ -356,7 +396,7 @@ export function CatalogSection({
               >
                 <button
                   type="button"
-                  onClick={() => onCategoryChange('all')}
+                  onClick={() => handleSelectCategory('all')}
                   className={`select-none shrink-0 min-h-[44px] px-4 rounded-full text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
                     activeCategoryId === 'all'
                       ? 'bg-ff-vino text-ff-bg shadow-sm'
@@ -368,7 +408,7 @@ export function CatalogSection({
 
                 <button
                   type="button"
-                  onClick={() => onCategoryChange('ofertas')}
+                  onClick={() => handleSelectCategory('ofertas')}
                   className={`select-none shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap ${
                     activeCategoryId === 'ofertas'
                       ? 'bg-ff-cereza text-white shadow-sm'
@@ -385,7 +425,7 @@ export function CatalogSection({
                     <button
                       key={cat.id}
                       type="button"
-                      onClick={() => onCategoryChange(cat.id)}
+                      onClick={() => handleSelectCategory(cat.id)}
                       className={`select-none shrink-0 inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-full text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
                         isSelected
                           ? 'bg-ff-vino text-ff-bg font-semibold shadow-sm'
@@ -423,29 +463,63 @@ export function CatalogSection({
             </div>
           </div>
 
-          {/* Row 3: Flower Type Quick Filter */}
+          {/* Row 3: Dynamic Subfilter — Gender ("PARA:") for Desayunos Personalizados, Flower ("FLOR:") otherwise */}
           <div className="pt-3 border-t border-ff-border/70 flex items-center gap-2 overflow-x-auto lg:flex-wrap lg:overflow-visible ff-scrollbar ff-touch-scroll-x touch-pan-x touch-pan-y pb-2 lg:pb-0">
             <span className="select-none inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-ff-muted shrink-0 mr-1">
               <SlidersHorizontal className="w-3.5 h-3.5 text-ff-vino" />
-              Flor:
+              {isDesayunosActive ? 'Para:' : 'Flor:'}
             </span>
-            {(['Todas', ...TIPOS_FLOR] as const).map((flor) => {
-              const isSelected = activeFlowerType === flor;
-              return (
+
+            {isDesayunosActive ? (
+              <>
                 <button
-                  key={flor}
                   type="button"
-                  onClick={() => onFlowerTypeChange(flor)}
+                  onClick={() => onFlowerTypeChange('Todas')}
                   className={`select-none shrink-0 min-h-[44px] px-4 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
-                    isSelected
+                    activeFlowerType === 'Todas'
                       ? 'bg-ff-burdeos text-ff-bg font-semibold'
                       : 'bg-transparent text-ff-muted hover:bg-ff-blush/60 hover:text-ff-vino border border-ff-border/80'
                   }`}
                 >
-                  {flor}
+                  Todos
                 </button>
-              );
-            })}
+                {GENEROS_DESAYUNO.map((genero) => {
+                  const isSelected = activeFlowerType === genero;
+                  return (
+                    <button
+                      key={genero}
+                      type="button"
+                      onClick={() => onFlowerTypeChange(genero)}
+                      className={`select-none shrink-0 min-h-[44px] px-4 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
+                        isSelected
+                          ? 'bg-ff-burdeos text-ff-bg font-semibold'
+                          : 'bg-transparent text-ff-muted hover:bg-ff-blush/60 hover:text-ff-vino border border-ff-border/80'
+                      }`}
+                    >
+                      {genero}
+                    </button>
+                  );
+                })}
+              </>
+            ) : (
+              (['Todas', ...TIPOS_FLOR] as const).map((flor) => {
+                const isSelected = activeFlowerType === flor;
+                return (
+                  <button
+                    key={flor}
+                    type="button"
+                    onClick={() => onFlowerTypeChange(flor)}
+                    className={`select-none shrink-0 min-h-[44px] px-4 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
+                      isSelected
+                        ? 'bg-ff-burdeos text-ff-bg font-semibold'
+                        : 'bg-transparent text-ff-muted hover:bg-ff-blush/60 hover:text-ff-vino border border-ff-border/80'
+                    }`}
+                  >
+                    {flor}
+                  </button>
+                );
+              })
+            )}
           </div>
         </div>
 
@@ -465,10 +539,14 @@ export function CatalogSection({
         ) : (
           <div className="rounded-3xl bg-ff-surface border border-ff-border p-10 sm:p-14 text-center max-w-2xl mx-auto shadow-ff-soft">
             <p className="font-serif text-2xl font-medium text-ff-text">
-              No encontramos arreglos en ese rango de presupuesto
+              {isDesayunosActive
+                ? 'No encontramos desayunos con esos filtros'
+                : 'No encontramos arreglos en ese rango de presupuesto'}
             </p>
             <p className="text-sm text-ff-muted mt-2 max-w-md mx-auto">
-              Ajusta tu presupuesto o categoría, limpia los filtros para ver todo el catálogo o escríbenos para crear un ramo a la medida de tu presupuesto.
+              {isDesayunosActive
+                ? 'Ajusta el filtro o presupuesto, limpia los filtros para ver todo el catálogo o escríbenos para armar un desayuno personalizado a tu medida.'
+                : 'Ajusta tu presupuesto o categoría, limpia los filtros para ver todo el catálogo o escríbenos para crear un ramo a la medida de tu presupuesto.'}
             </p>
             <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
               <button

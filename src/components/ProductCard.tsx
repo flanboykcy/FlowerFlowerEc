@@ -1,5 +1,6 @@
 import { Eye } from 'lucide-react';
 import type { Categoria, Producto } from '../types/catalog';
+import { getProductSubLabel } from '../utils/desayunos';
 import {
   formatProductPriceRange,
   getProductSizeOptions,
@@ -88,7 +89,8 @@ export function ProductCard({
       {/* Card Body with strict uniform slot heights */}
       <div className="p-5 flex-1 flex flex-col">
         <p className="text-xs font-semibold uppercase tracking-wide text-ff-muted line-clamp-1 min-h-[1.125rem]">
-          {categoria?.nombre ?? 'Colección'} · {producto.tipo_flor}
+          {categoria?.nombre ?? 'Colección'} ·{' '}
+          {getProductSubLabel(producto.tipo_flor, categoria)}
         </p>
 
         <h3 className="font-serif text-lg sm:text-[1.18rem] font-medium text-ff-text leading-snug line-clamp-2 min-h-[3.25rem] mt-1.5 group-hover:text-ff-vino transition-colors">

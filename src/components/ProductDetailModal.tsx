@@ -23,6 +23,10 @@ import type {
   OpcionTamano,
   Producto,
 } from '../types/catalog';
+import {
+  getProductSubLabel,
+  isDesayunosCategory,
+} from '../utils/desayunos';
 import { formatPrice, getProductSizeOptions } from '../utils/format';
 import { buildProductWhatsAppUrl } from '../utils/whatsapp';
 import { useStoreHours } from '../hooks/useStoreHours';
@@ -161,6 +165,8 @@ export function ProductDetailModal({
   const basePrice = Number(activeOption?.precio ?? producto.precio);
   const estimatedTotal = basePrice + extrasSubtotal;
   const isAgotado = producto.estado === 'agotado';
+  const isDesayuno = isDesayunosCategory(categoria);
+  const productSubLabel = getProductSubLabel(producto.tipo_flor, categoria);
 
   const adjustExtra = (extraId: string, delta: number) => {
     setExtraCounts((prev) => {
@@ -385,11 +391,11 @@ export function ProductDetailModal({
                 )}
               </div>
 
-              {/* Category + Flower Tags & Title */}
+              {/* Category + Flower/Gender Tags & Title */}
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-ff-muted">
                   {categoria?.nombre ?? 'Catálogo Flower Flower'} ·{' '}
-                  {producto.tipo_flor}
+                  {productSubLabel}
                 </p>
                 <h2
                   id="modal-product-title"
@@ -449,7 +455,7 @@ export function ProductDetailModal({
               ) : (
                 <div className="rounded-2xl bg-ff-bg border border-ff-border px-4 py-3.5 flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-[0.14em] text-ff-muted">
-                    Precio del arreglo
+                    {isDesayuno ? 'Precio del desayuno' : 'Precio del arreglo'}
                   </span>
                   <span className="font-serif text-2xl font-semibold text-ff-vino">
                     {formatPrice(producto.precio)}
@@ -463,7 +469,9 @@ export function ProductDetailModal({
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-ff-vino">
                       <Gift className="w-4 h-4 shrink-0" />
-                      Añade extras a tu ramo (opcional)
+                      {isDesayuno
+                        ? 'Añade extras a tu desayuno (opcional)'
+                        : 'Añade extras a tu ramo (opcional)'}
                     </span>
                     {selectedExtras.length > 0 && (
                       <button
@@ -589,14 +597,17 @@ export function ProductDetailModal({
                   </p>
                   {selectedExtras.length > 0 ? (
                     <p className="text-xs text-ff-muted mt-0.5 truncate">
-                      Ramo {formatPrice(basePrice)} + Extras{' '}
+                      {isDesayuno ? 'Desayuno' : 'Ramo'}{' '}
+                      {formatPrice(basePrice)} + Extras{' '}
                       {formatPrice(extrasSubtotal)}
                     </p>
                   ) : (
                     <p className="text-xs text-ff-muted mt-0.5 truncate">
                       {hasMultiSizes
                         ? `Tamaño ${activeOption?.nombre}`
-                        : 'Precio del arreglo'}
+                        : isDesayuno
+                          ? 'Precio del desayuno'
+                          : 'Precio del arreglo'}
                     </p>
                   )}
                 </div>
@@ -636,7 +647,7 @@ export function ProductDetailModal({
           images={bouquetLightboxImages}
           initialIndex={activePhotoIdx}
           title={producto.titulo}
-          subtitle={`${producto.codigo} · ${categoria?.nombre ?? producto.tipo_flor}`}
+          subtitle={`${producto.codigo} · ${categoria?.nombre ?? productSubLabel}`}
           onIndexChange={setActivePhotoIdx}
           onClose={() => setBouquetLightboxOpen(false)}
         />

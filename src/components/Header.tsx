@@ -14,6 +14,7 @@ import {
   type Producto,
 } from '../types/catalog';
 import { BUDGET_PRESETS } from '../utils/budget';
+import { getProductSubLabel } from '../utils/desayunos';
 import { formatProductPriceRange } from '../utils/format';
 import { useStoreHours } from '../hooks/useStoreHours';
 import { BrandLogo } from './BrandLogo';
@@ -349,7 +350,10 @@ export function Header({
                               <div className="absolute bottom-0 inset-x-0 p-4 text-ff-bg">
                                 <p className="text-[11px] uppercase tracking-widest text-ff-blush/85">
                                   {featuredCategory?.nombre ??
-                                    featuredProduct.tipo_flor}
+                                    getProductSubLabel(
+                                      featuredProduct.tipo_flor,
+                                      featuredCategory
+                                    )}
                                 </p>
                                 <p className="font-serif text-lg font-medium leading-snug mt-0.5">
                                   {featuredProduct.titulo}
