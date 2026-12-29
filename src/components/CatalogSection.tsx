@@ -36,6 +36,45 @@ export type SortOption =
   | 'precio_desc'
   | 'mas_nuevos';
 
+export const ITEMS_PER_PAGE = 12;
+
+export type PageToken = number | 'ellipsis-left' | 'ellipsis-right';
+
+export function getPaginationTokens(
+  currentPage: number,
+  totalPages: number
+): PageToken[] {
+  if (totalPages <= 6) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+
+  if (currentPage <= 3) {
+    const end = currentPage === 3 ? 4 : 3;
+    const startPages = Array.from({ length: end }, (_, i) => i + 1);
+    return [...startPages, 'ellipsis-right', totalPages];
+  }
+
+  if (currentPage >= totalPages - 2) {
+    const start =
+      currentPage === totalPages - 2 ? totalPages - 3 : totalPages - 2;
+    const endPages = Array.from(
+      { length: totalPages - start + 1 },
+      (_, i) => start + i
+    );
+    return [1, 'ellipsis-left', ...endPages];
+  }
+
+  return [
+    1,
+    'ellipsis-left',
+    currentPage - 1,
+    currentPage,
+    currentPage + 1,
+    'ellipsis-right',
+    totalPages,
+  ];
+}
+
 interface CatalogSectionProps {
   categorias: Categoria[];
   productos: Producto[];
@@ -67,9 +106,11 @@ export function CatalogSection({
   onSortByChange,
   onSelectProduct,
 }: CatalogSectionProps) {
+  const catalogSectionRef = useRef<HTMLElement | null>(null);
   const categoryTrackRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
+  const [currentPage, setCurrentPage] = useState<number>(1);
 
   const activeCategories = useMemo(
     () => categorias.filter((c) => c.activo).sort((a, b) => a.orden - b.orden),
@@ -199,6 +240,37 @@ export function CatalogSection({
     sortBy,
   ]);
 
+  // Reset to page 1 automatically whenever any filter or sort changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeCategoryId, activeFlowerType, minBudget, maxBudget, sortBy]);
+
+  const totalItems = filteredProducts.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+
+  const paginatedProducts = useMemo(() => {
+    const start = (safePage - 1) * ITEMS_PER_PAGE;
+    return filteredProducts.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredProducts, safePage]);
+
+  const rangeStart = totalItems === 0 ? 0 : (safePage - 1) * ITEMS_PER_PAGE + 1;
+  const rangeEnd = Math.min(safePage * ITEMS_PER_PAGE, totalItems);
+  const paginationTokens = useMemo(
+    () => getPaginationTokens(safePage, totalPages),
+    [safePage, totalPages]
+  );
+
+  const handlePageChange = (nextPage: number) => {
+    const bounded = Math.max(1, Math.min(totalPages, nextPage));
+    if (bounded === safePage) return;
+    setCurrentPage(bounded);
+    catalogSectionRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
+  };
+
   const hasActiveFilters =
     parsedMin !== null ||
     parsedMax !== null ||
@@ -210,6 +282,7 @@ export function CatalogSection({
     onCategoryChange('all');
     onFlowerTypeChange('Todas');
     onSortByChange('destacados');
+    setCurrentPage(1);
   };
 
   const handleSelectPreset = (preset: BudgetPreset) => {
@@ -252,7 +325,11 @@ export function CatalogSection({
       : 'arreglos florales';
 
   return (
-    <section id="catalogo" className="bg-ff-bg py-14 sm:py-20 scroll-mt-20">
+    <section
+      id="catalogo"
+      ref={catalogSectionRef}
+      className="bg-ff-bg py-14 sm:py-20 scroll-mt-24"
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
@@ -265,11 +342,26 @@ export function CatalogSection({
             </h2>
           </div>
           <p className="text-sm text-ff-muted">
-            Mostrando{' '}
-            <span className="font-bold text-ff-vino">
-              {filteredProducts.length}
-            </span>{' '}
-            {countLabel}
+            {totalItems === 0 ? (
+              <>
+                Mostrando <span className="font-bold text-ff-vino">0</span>{' '}
+                {countLabel}
+              </>
+            ) : totalItems === 1 ? (
+              <>
+                Mostrando <span className="font-bold text-ff-vino">1</span>{' '}
+                {countLabel}
+              </>
+            ) : (
+              <>
+                Mostrando{' '}
+                <span className="font-bold text-ff-vino">
+                  {rangeStart}–{rangeEnd}
+                </span>{' '}
+                de <span className="font-bold text-ff-vino">{totalItems}</span>{' '}
+                {countLabel}
+              </>
+            )}
           </p>
         </div>
 
@@ -523,19 +615,91 @@ export function CatalogSection({
           </div>
         </div>
 
-        {/* Product Grid — Equal-Height Rows */}
-        {filteredProducts.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 lg:gap-7 items-stretch">
-            {filteredProducts.map((prod) => (
-              <ProductCard
-                key={prod.id}
-                producto={prod}
-                categoria={categoryMap.get(prod.categoria_id ?? '') ?? null}
-                whatsappNumber={whatsappNumber}
-                onSelect={onSelectProduct}
-              />
-            ))}
-          </div>
+        {/* Product Grid — Equal-Height Rows (12 items per page) */}
+        {paginatedProducts.length > 0 ? (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 lg:gap-7 items-stretch">
+              {paginatedProducts.map((prod) => (
+                <ProductCard
+                  key={prod.id}
+                  producto={prod}
+                  categoria={categoryMap.get(prod.categoria_id ?? '') ?? null}
+                  whatsappNumber={whatsappNumber}
+                  onSelect={onSelectProduct}
+                />
+              ))}
+            </div>
+
+            {/* Editorial Numbered Pagination (hidden automatically when totalPages <= 1) */}
+            {totalPages > 1 && (
+              <nav
+                aria-label="Paginación del catálogo"
+                className="mt-10 sm:mt-12 flex justify-center"
+              >
+                <div className="inline-flex flex-wrap items-center justify-center gap-1 sm:gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handlePageChange(safePage - 1)}
+                    disabled={safePage <= 1}
+                    aria-label="Página anterior"
+                    className={`select-none inline-flex items-center justify-center w-10 h-10 rounded-xl border border-ff-border bg-ff-surface text-ff-text transition-colors ${
+                      safePage <= 1
+                        ? 'opacity-35 pointer-events-none'
+                        : 'hover:bg-[#7A0F18]/10 hover:text-[#7A0F18] hover:border-[#7A0F18]/30'
+                    }`}
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+
+                  {paginationTokens.map((token) => {
+                    if (typeof token !== 'number') {
+                      return (
+                        <span
+                          key={token}
+                          aria-hidden="true"
+                          className="select-none inline-flex items-center justify-center w-6 sm:w-8 h-10 text-sm font-medium text-ff-muted"
+                        >
+                          …
+                        </span>
+                      );
+                    }
+
+                    const isCurrent = token === safePage;
+                    return (
+                      <button
+                        key={token}
+                        type="button"
+                        onClick={() => handlePageChange(token)}
+                        aria-label={`Ir a la página ${token}`}
+                        aria-current={isCurrent ? 'page' : undefined}
+                        className={`select-none inline-flex items-center justify-center w-10 h-10 rounded-xl text-sm transition-colors ${
+                          isCurrent
+                            ? 'bg-[#7A0F18] text-[#FFF8F3] font-semibold shadow-sm'
+                            : 'bg-transparent text-ff-text font-medium hover:bg-[#7A0F18]/10 hover:text-[#7A0F18]'
+                        }`}
+                      >
+                        {token}
+                      </button>
+                    );
+                  })}
+
+                  <button
+                    type="button"
+                    onClick={() => handlePageChange(safePage + 1)}
+                    disabled={safePage >= totalPages}
+                    aria-label="Página siguiente"
+                    className={`select-none inline-flex items-center justify-center w-10 h-10 rounded-xl border border-ff-border bg-ff-surface text-ff-text transition-colors ${
+                      safePage >= totalPages
+                        ? 'opacity-35 pointer-events-none'
+                        : 'hover:bg-[#7A0F18]/10 hover:text-[#7A0F18] hover:border-[#7A0F18]/30'
+                    }`}
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </nav>
+            )}
+          </>
         ) : (
           <div className="rounded-3xl bg-ff-surface border border-ff-border p-10 sm:p-14 text-center max-w-2xl mx-auto shadow-ff-soft">
             <p className="font-serif text-2xl font-medium text-ff-text">

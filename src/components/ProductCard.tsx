@@ -60,6 +60,7 @@ export function ProductCard({
           src={producto.imagen_url || '/demo/cum-001.jpg'}
           alt={`${producto.titulo} (${producto.codigo})`}
           loading="lazy"
+          decoding="async"
           className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
             isAgotado ? 'grayscale-[35%] opacity-85' : ''
           }`}
